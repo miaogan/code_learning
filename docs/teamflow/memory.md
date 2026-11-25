@@ -159,3 +159,10 @@
 - **五道闸门缺一不可**：单条 SELECT / 禁注释与 `?` 与引号标识符 / `FROM·JOIN` 表名穷举白名单（子查询内层也查，没有「其余放行」）/ 函数白名单（日期函数整体禁用，时间列是 ISO 文本走字符串比较）/ 行级隔离。执行前外层强制 `LIMIT`，模型自己写多大都不算数。
 - **工具清单是硬编码的**：`policy.TAIFU_AGENT_SYSTEM` 里逐条列了工具，加工具必须同步改这里，否则工具注册了模型也不会用。开关关闭时由 `tools.tool_specs()` 裁剪下发的 schema，`TOOL_NAMES` 不裁剪（幻觉调用拿到「未开启」而非「没这工具」）。
 - **口径**：只给可回溯的事实计数，不产匹配分 / 百分比 / 掌握度（与 JD 闭环同一条线）。审计表 `nl2sql_queries` 只写不改，`sql_text` 存实际执行语句、`draft_sql` 存模型原文。
+
+## 本地容器与主库维护（2026-11-25）
+
+- **backend 容器不挂源码**：`docker-compose.yml` 只挂 `/data`，容器跑的是**镜像里的代码**。改完代码必须 `docker compose build backend`（本地）——CI 那条自动构建不受影响。2026-11-25 踩到：本地镜像是 2026-11-13 构建的，里面的 `ensure_seeded` 还是**清表重灌**的旧逻辑，每次启动都重写 `questions`（覆盖 `updated_at`），撞上损坏主键后进入 crash loop；换成当前代码的镜像后变成「只增不覆盖」，题库从 1334 补到 seed 全集 1634。
+- **唯一索引「标 valid 却不拦重复」是复发型故障**：本次 `questions_pkey` 与 `radar_techs_pkey` 同时中招（雷达那条是 r67 历史遗留）。症状是 `ON CONFLICT` 失效、重复行随每次启动增长、`UPDATE` 反而报 `UniqueViolation`。修复四步：备份 → 按业务口径去重（保留最新、合并最小 `first_seen_at`）→ `REINDEX INDEX <约束名>` → 插重复值确认被拒。审计用 `backups/audit_unique_single.sql`（纯 psql，不依赖应用代码，一次扫完所有单列唯一索引）。
+- **判断数据是否真丢，比对「备份行数 vs 唯一 id 数」而不是 `count(*)`**：本次 1424 行 / 1334 唯一 id，去重后正好 1334 行 → 删的全是重复。中途查到 1 行是因为旧镜像正处在「清空 → 重灌」之间，不是数据丢失。
+- **重建镜像慢的真相**：`requirements.txt` 自 r117 加过 `faiss-cpu` / `pymilvus`（带 grpcio、pandas），旧镜像构建于 r117 之前 → 依赖层缓存必然失效、全量重装约 12 分钟。国内网络用 `--build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`。
