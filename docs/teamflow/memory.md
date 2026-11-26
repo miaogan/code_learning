@@ -6,7 +6,7 @@
 
 ## 团队约定与技术栈
 
-- 品牌与路线（2026-11-10 · r56 落定）：当前产品名「逃跑计划 / Escape Plan」，定位是**外包工程师的跃迁工作台**，主攻 **AI 应用 / Agent 后端**。品牌文案唯一来源 `frontend/src/lib/brand.ts`；叙事遵循「真实经历盘点 → 能力验证 → 项目证据补强」。ACP 只是知识补充，不将刷题、模拟评测或 dry-run 包装成生产经验或录用保证。历史任务夹、存储键、Cookie、路由、Docker 卷名保留旧标识以确保兼容，不做全局机械替换。下阶段方向是「目标岗位差距 + 项目工程证据 + 面试表达」的跃迁档案，**本轮未实现该看板**。
+- 品牌与路线（2026-11-10 · r56 落定）：当前产品名「逃跑计划 / Escape Plan」，定位是**外包工程师的跃迁工作台**，主攻 **AI 应用 / Agent 后端**。品牌文案唯一来源 `frontend/src/lib/brand.ts`；叙事遵循「真实经历盘点 → 能力验证 → 项目证据补强」。ACP 只是知识补充，不将刷题、模拟评测或 dry-run 包装成生产经验或录用保证。历史任务夹、存储键、Cookie、路由、Docker 卷名保留旧标识以确保兼容，不做全局机械替换。「目标岗位差距 + 项目工程证据 + 面试表达」的跃迁档案已于 v0.4.0 落地（`/leap` + `GET /api/leap-archive`）。
 
 - 技术栈基线：Web 应用 = React + Vite（TypeScript）前端 / Python FastAPI 后端；AI 能力统一由服务端调用模型 API，Key 只经服务端 `.env` 注入，前端源码与构建产物中不得出现 Key。
 - BYOK 厂商预设约定（2026-11-14）：设置页「模型服务商」下拉的闭集单点在 `frontend/src/lib/aiProviders.ts`（8 家国内厂商 + 自定义，**默认 DeepSeek**）。它只是填表助手：选中后填 `base_url` / 常用模型名，两输入框始终可编辑（模型名以厂商控制台为准），手改地址会反查并回落「自定义」；**HTTP 契约 `AiSettingsRequest` 四件套与后端零改动**，已存配置原样保留。「当前状态」卡片由 `providerLabelOf` 展示真实厂商。已知待拍板：服务端 r9 档 `AI_DEEPSEEK_MODEL` 示例与 `Settings.ai_deepseek_model` 默认值仍是 `deepseek-chat`，DeepSeek 官方文档现行名为 `deepseek-flash` / `deepseek-v4-pro`；实测（2026-11-14）旧名 `deepseek-chat` 仍被接受并由 `deepseek-flash` 提供服务，只是别名、不会调不通；是否统一成现行名仍待拍板。
